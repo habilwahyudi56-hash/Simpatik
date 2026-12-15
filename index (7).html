@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tabungan Simpatik</title>
+  <link rel="icon" type="image/jpeg" href="simpatik.jpg" />
+  <link rel="apple-touch-icon" href="simpatik.jpg" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+      padding: 20px 16px 48px;
+    }
+    .wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .title { font-size: 1.05rem; font-weight: 700; }
+    .muted { font-size: 0.82rem; color: #64748b; line-height: 1.45; }
+
+    .banner {
+      height: 190px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .fallback { text-align: center; padding: 16px; color: #64748b; font-size: 0.85rem; }
+
+    .alert {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+    }
+    .alert.show { display: flex; }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .big { font-size: 1.45rem; font-weight: 800; color: #0f766e; margin: 4px 0 6px; }
+    .big-dark { font-size: 1.45rem; font-weight: 800; color: #0f172a; margin: 4px 0 6px; }
+
+    .form-row { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+    input {
+      flex: 1;
+      min-width: 140px;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    input:focus { border-color: #0f766e; }
+
+    button {
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: #0f766e; color: #ffffff; }
+    .btn-primary:hover { background: #115e59; }
+    .btn-soft { width: 100%; background: #f0fdfa; color: #0f766e; border-color: #99f6e4; }
+    .btn-outline { background: #ffffff; color: #0f172a; border-color: #cbd5e1; padding: 6px 10px; font-size: 0.78rem; }
+    .btn-del { background: #fef2f2; color: #dc2626; padding: 4px 8px; font-size: 0.75rem; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 8px; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid #e2e8f0; }
+    th { font-size: 0.75rem; color: #64748b; }
+    tr:last-child td { border-bottom: none; }
+    .empty { text-align: center; color: #64748b; font-size: 0.84rem; padding: 18px 0; }
+
+    @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <div class="title">Tabungan Simpatik</div>
+        <div class="muted" id="tgl">-</div>
+      </div>
+      <button class="btn-outline" onclick="izinNotif()">Notif Senin</button>
+    </div>
+
+    <div class="banner">
+      <img src="simpatik.jpg" alt="Logo Simpatik" onload="this.nextElementSibling.style.display='none'" onerror="this.remove()" />
+      <div class="fallback">Taruh <strong>simpatik.jpg</strong> di folder yang sama</div>
+    </div>
+
+    <div id="alertSenin" class="alert">
+      <div>
+        <strong id="alertJudul">Belum Setor Minggu Ini</strong><br />
+        <span id="alertIsi">Sisihkan Rp 50.000 ke celengan fisik.</span>
+      </div>
+      <button class="btn-primary" onclick="setor(50000)">Setor Rp 50.000</button>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="muted">Uang di Celengan Fisik</div>
+        <div class="big" id="saldo">Rp 0</div>
+        <div class="muted" id="absenCount">0 minggu sudah dicatat</div>
+      </div>
+      <div class="card">
+        <div class="muted">Kurang dari Target (Rp 100.000.000)</div>
+        <div class="big-dark" id="kurang">Rp 100.000.000</div>
+        <div class="muted" id="persen">Terkumpul 0%</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <button class="btn-soft" onclick="setor(50000)">+ Setor Rutin Minggu Ini (Rp 50.000)</button>
+      <form class="form-row" onsubmit="setorManual(event)">
+        <input type="number" id="nominal" min="1000" step="1000" placeholder="Nominal lain (Rp)" required />
+        <button type="submit" class="btn-primary">Setor</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="title" style="font-size: 0.95rem;">Riwayat Setoran</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Minggu</th>
+            <th>Tanggal</th>
+            <th>Nominal</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div id="empty" class="empty">Belum ada setoran.</div>
+    </div>
+  </div>
+
+  <script>
+    const TARGET = 100000000;
+    const RUTIN = 50000;
+    const KEY = 'tabungan_simpatik_v4';
+    const NKEY = 'tabungan_simpatik_notif_v4';
+
+    let data = JSON.parse(localStorage.getItem(KEY) || '[]');
+    const rp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+
+    function mingguKe(d = new Date()) {
+      const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      const day = date.getUTCDay() || 7;
+      date.setUTCDate(date.getUTCDate() + 4 - day);
+      const start = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+      const wk = Math.ceil((((date - start) / 86400000) + 1) / 7);
+      return `${date.getUTCFullYear()}-W${String(wk).padStart(2, '0')}`;
+    }
+
+    const sudahSetor = () => data.some(x => x.wk === mingguKe());
+
+    function simpan() {
+      localStorage.setItem(KEY, JSON.stringify(data));
+      render();
+    }
+
+    function setor(nominal) {
+      const now = new Date();
+      data.unshift({
+        id: Date.now() + Math.random(),
+        wk: mingguKe(now),
+        tgl: now.toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }),
+        nominal: Number(nominal)
+      });
+      simpan();
+    }
+
+    function setorManual(e) {
+      e.preventDefault();
+      const el = document.getElementById('nominal');
+      const val = parseInt(el.value, 10);
+      if (!val || val <= 0) return;
+      setor(val);
+      el.value = '';
+    }
+
+    function hapus(id) {
+      data = data.filter(x => x.id !== id);
+      simpan();
+    }
+
+    function izinNotif() {
+      if (!('Notification' in window)) return alert('Browser tidak mendukung notifikasi.');
+      Notification.requestPermission().then(p => {
+        if (p === 'granted') new Notification('Tabungan Simpatik', { body: 'Notif Senin aktif.' });
+      });
+    }
+
+    function cekSenin() {
+      const now = new Date();
+      const senin = now.getDay() === 1;
+      const box = document.getElementById('alertSenin');
+      if (sudahSetor()) {
+        box.classList.remove('show');
+      } else {
+        box.classList.add('show');
+        document.getElementById('alertJudul').textContent = senin ? 'Hari Senin — Waktunya Setor!' : 'Minggu Ini Belum Setor';
+        document.getElementById('alertIsi').textContent = `Masukkan ${rp(RUTIN)} ke celengan fisik.`;
+        if ('Notification' in window && Notification.permission === 'granted') {
+          const today = now.toDateString();
+          if (localStorage.getItem(NKEY) !== today) {
+            new Notification('Tabungan Simpatik', { body: `Jangan lupa setor ${rp(RUTIN)} ke celengan fisik.` });
+            localStorage.setItem(NKEY, today);
+          }
+        }
+      }
+    }
+
+    function render() {
+      const total = data.reduce((s, x) => s + Number(x.nominal || 0), 0);
+      const sisa = Math.max(TARGET - total, 0);
+      const mgg = new Set(data.map(x => x.wk)).size;
+      const persen = Math.min((total / TARGET) * 100, 100).toFixed(2).replace('.', ',');
+
+      document.getElementById('tgl').textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      document.getElementById('saldo').textContent = rp(total);
+      document.getElementById('absenCount').textContent = `${mgg} minggu sudah dicatat`;
+      document.getElementById('kurang').textContent = sisa === 0 ? 'Lunas (Rp 0)' : rp(sisa);
+      document.getElementById('persen').textContent = `Terkumpul ${persen}% dari Rp 100.000.000`;
+
+      const tbody = document.getElementById('tbody');
+      const empty = document.getElementById('empty');
+      tbody.innerHTML = '';
+      empty.style.display = data.length ? 'none' : 'block';
+
+      data.forEach(x => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${x.wk}</td>
+          <td>${x.tgl}</td>
+          <td><strong>${rp(x.nominal)}</strong></td>
+          <td style="text-align:right"><button class="btn-del" onclick="hapus(${x.id})">Hapus</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      cekSenin();
+    }
+
+    render();
+  </script>
+</body>
+</html>
